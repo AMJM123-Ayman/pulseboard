@@ -161,7 +161,7 @@ dialog.modal::backdrop { background: rgb(0 0 0 / .55); backdrop-filter: blur(3px
 .form-error { font-size: 13px; color: var(--down); }
 
 /* ===== Toasts ===== */
-.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: grid; gap: 8px; width: min(360px, calc(100vw - 40px)); }
+.toasts { position: fixed; inset: auto 20px 20px auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible; z-index: 60; display: grid; gap: 8px; width: min(360px, calc(100vw - 40px)); }
 .toast { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; padding: 14px 16px; border-radius: var(--r-lg); background: var(--bg-hover); border: 1px solid var(--border-strong); box-shadow: var(--shadow-pop); animation: toast-in 420ms var(--ease-emphasis); font-size: 14px; }
 .toast.out { animation: toast-out 260ms var(--ease-out) forwards; }
 .toast small { display: block; color: var(--text-muted); font-size: 12px; }
@@ -239,3 +239,12 @@ dialog.modal::backdrop { background: rgb(0 0 0 / .55); backdrop-filter: blur(3px
 .stack-line { border-top: 1px solid var(--border); padding: 28px 0; display: flex; flex-wrap: wrap; gap: 10px 28px; justify-content: center; font: 13px/1 var(--font-mono); color: var(--text-subtle); }
 @media (max-width: 900px) { .auth-art { display: none; } }
 .mon > .badge { justify-self: end; }
+
+/* ===== Alert settings ===== */
+.switch input { appearance: none; width: 34px; height: 20px; border-radius: 999px; background: var(--border-strong); position: relative; cursor: pointer; transition: background-color var(--base) var(--ease-out); flex: none; }
+.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--text); transition: transform var(--base) var(--ease-emphasis); }
+.switch input:checked { background: var(--accent); }
+.switch input:checked::after { transform: translateX(14px); }
+.delivery-note { font-size: 12px; font-family: var(--font-mono); padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: var(--r-sm); }
+.delivery-note:empty { display: none; }
+#alerts-form .field.disabled { opacity: .45; pointer-events: none; }

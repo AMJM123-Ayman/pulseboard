@@ -219,6 +219,47 @@ async function submitForm(e) {
   } finally { btn.disabled = false; }
 }
 
+/* ---------------- Alert settings ---------------- */
+const deliveryNotes = {
+  Pickup: 'Local development: emails are saved as .eml files in src/PulseBoard.Web/mail-outbox instead of being sent.',
+  Disabled: 'Email delivery is not configured on this server yet — alerts are queued and will go out once SMTP is set up.',
+  Smtp: '',
+};
+
+async function openAlerts() {
+  const f = $('#alerts-form');
+  $('#a-error').textContent = '';
+  const s = await api('/api/me/notifications');
+  f.emailEnabled.checked = s.emailEnabled;
+  f.email.value = s.email ?? s.accountEmail;
+  f.email.placeholder = s.accountEmail;
+  $('#a-note').textContent = deliveryNotes[s.deliveryMode] ?? '';
+  syncAlertsForm();
+  $('#alerts').showModal();
+}
+
+function syncAlertsForm() {
+  const f = $('#alerts-form');
+  f.email.closest('.field').classList.toggle('disabled', !f.emailEnabled.checked);
+  $('#a-test').disabled = !f.emailEnabled.checked;
+}
+
+async function saveAlerts(e) {
+  e?.preventDefault();
+  const f = $('#alerts-form');
+  const field = f.email.closest('.field');
+  field.classList.remove('invalid'); $('.err', field).textContent = '';
+  try {
+    await api('/api/me/notifications', { method: 'PUT', body: { emailEnabled: f.emailEnabled.checked, email: f.email.value.trim() || null } });
+    return true;
+  } catch (err) {
+    const msg = err.problem?.errors?.Email?.[0];
+    if (msg) { field.classList.add('invalid'); $('.err', field).textContent = msg; }
+    else $('#a-error').textContent = err.message;
+    return false;
+  }
+}
+
 /* ---------------- Wiring ---------------- */
 document.addEventListener('click', e => {
   const row = e.target.closest('.mon[data-id]');
@@ -233,6 +274,21 @@ document.addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'n' && !e.target.closest('input,select,textarea,dialog') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); openForm(); }
 });
 $('#add-btn').addEventListener('click', () => openForm());
+$('#alerts-btn').addEventListener('click', () => openAlerts().catch(err => toast('Could not load alert settings', err.message, 'down')));
+$('#a-enabled').addEventListener('change', syncAlertsForm);
+$('#a-cancel').addEventListener('click', () => $('#alerts').close());
+$('#alerts-form').addEventListener('submit', async e => {
+  if (await saveAlerts(e)) { $('#alerts').close(); toast('Alert settings saved', $('#a-enabled').checked ? `Alerts go to ${$('#a-email').value}` : 'Email alerts are off'); }
+});
+$('#a-test').addEventListener('click', async () => {
+  if (!(await saveAlerts())) return;
+  try {
+    await api('/api/me/notifications/test', { method: 'POST' });
+    toast('Test email queued', `On its way to ${$('#a-email').value}`, 'up');
+  } catch (err) {
+    $('#a-error').textContent = err.status === 429 ? 'You can send 3 test emails every 10 minutes.' : err.message;
+  }
+});
 $('#d-close').addEventListener('click', closeDrawer);
 $('#scrim').addEventListener('click', closeDrawer);
 $('#form').addEventListener('submit', submitForm);

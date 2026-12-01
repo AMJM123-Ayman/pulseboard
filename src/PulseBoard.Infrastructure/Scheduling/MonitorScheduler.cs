@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PulseBoard.Domain;
 using PulseBoard.Infrastructure.Data;
+using PulseBoard.Infrastructure.Notifications;
 using PulseBoard.Infrastructure.Probing;
 
 namespace PulseBoard.Infrastructure.Scheduling;
@@ -37,6 +38,7 @@ public interface IMonitorEvents
 public sealed partial class MonitorScheduler(
     IServiceScopeFactory scopes,
     IOptions<SchedulerOptions> options,
+    IOptions<EmailOptions> email,
     TimeProvider clock,
     ILogger<MonitorScheduler> log,
     IMeterFactory meters) : BackgroundService
@@ -138,6 +140,16 @@ public sealed partial class MonitorScheduler(
             IncidentResolved => "incident.resolved",
             NoChange => null,
         };
+
+        // Queue the alert email in the same transaction as the incident (transactional outbox).
+        var changed = transition switch
+        {
+            IncidentOpened o => (o.Incident, true),
+            IncidentResolved r => (r.Incident, false),
+            NoChange => ((Incident Incident, bool Opened)?)null,
+        };
+        if (changed is { } c && await db.Users.FirstOrDefaultAsync(u => u.Id == monitor.OwnerId, ct) is { } owner)
+            IncidentEmails.Enqueue(db, owner, monitor, c.Incident, c.Opened, at, email.Value.PublicUrl);
 
         await db.SaveChangesAsync(ct);
 

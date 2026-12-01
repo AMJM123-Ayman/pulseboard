@@ -19,6 +19,10 @@
       <a class="brand" href="/"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>PulseBoard</a>
       <nav>
         <span class="live" id="live" title="Real-time connection"><i></i><span>connecting</span></span>
+        <button class="btn btn-quiet btn-sm" id="alerts-btn" aria-haspopup="dialog">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          Alerts
+        </button>
         <a class="btn btn-quiet btn-sm" id="status-link" href="#" target="_blank" rel="noopener">Status page ↗</a>
         <button class="btn btn-quiet btn-sm" id="logout">Sign out</button>
       </nav>
@@ -67,6 +71,25 @@
     </div>
     <div class="drawer-body" id="d-body"></div>
   </aside>
+
+  <!-- Alert settings -->
+  <dialog class="modal" id="alerts">
+    <form id="alerts-form" novalidate>
+      <div>
+        <h2>Email alerts</h2>
+        <p class="muted" style="font-size:14px;margin-top:4px">Get an email when a monitor goes down and when it recovers.</p>
+      </div>
+      <label class="check switch"><input type="checkbox" id="a-enabled" name="emailEnabled"> <span>Send me email alerts</span></label>
+      <div class="field"><label for="a-email">Send alerts to</label><input id="a-email" name="email" type="email" autocomplete="email"><span class="err"></span></div>
+      <p class="delivery-note subtle" id="a-note"></p>
+      <p class="form-error" id="a-error" role="alert"></p>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" id="a-test" style="margin-right:auto">Send test email</button>
+        <button type="button" class="btn btn-secondary" id="a-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="a-save">Save</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Create / edit -->
   <dialog class="modal" id="modal">

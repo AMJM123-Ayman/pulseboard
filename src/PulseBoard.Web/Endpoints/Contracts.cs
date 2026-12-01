@@ -43,3 +43,9 @@ public sealed record PublicStatus(
     IReadOnlyList<PublicMonitor> Monitors, IReadOnlyList<PublicIncident> Incidents);
 
 public sealed record PublicIncident(string Monitor, DateTimeOffset StartedAt, DateTimeOffset? ResolvedAt, string Cause);
+
+public sealed record NotificationSettings(bool EmailEnabled, string? Email, string AccountEmail, string DeliveryMode);
+
+public sealed record NotificationSettingsRequest(
+    bool EmailEnabled,
+    [property: EmailAddress, StringLength(256)] string? Email);

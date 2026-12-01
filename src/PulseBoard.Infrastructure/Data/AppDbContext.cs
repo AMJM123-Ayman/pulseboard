@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using PulseBoard.Domain;
+using PulseBoard.Infrastructure.Notifications;
 
 namespace PulseBoard.Infrastructure.Data;
 
@@ -10,6 +11,11 @@ public sealed class AppUser : IdentityUser
     /// <summary>Public status page lives at /status/{StatusSlug}.</summary>
     public string? StatusSlug { get; set; }
     public string? StatusTitle { get; set; }
+
+    /// <summary>Email alerts on incident open/resolve. On by default.</summary>
+    public bool NotifyByEmail { get; set; } = true;
+    /// <summary>Where alerts go; null means the account email.</summary>
+    public string? NotificationEmail { get; set; }
 }
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<AppUser>(options)
@@ -17,6 +23,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
     public DbSet<UptimeMonitor> Monitors => Set<UptimeMonitor>();
     public DbSet<CheckResult> Checks => Set<CheckResult>();
     public DbSet<Incident> Incidents => Set<Incident>();
+    public DbSet<OutboxEmail> OutboxEmails => Set<OutboxEmail>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -28,6 +35,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
             u.Property(x => x.StatusSlug).HasMaxLength(40);
             u.Property(x => x.StatusTitle).HasMaxLength(80);
             u.HasIndex(x => x.StatusSlug).IsUnique();
+            u.Property(x => x.NotificationEmail).HasMaxLength(256);
+        });
+
+        b.Entity<OutboxEmail>(e =>
+        {
+            e.ToTable("OutboxEmails");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Kind).HasMaxLength(40);
+            e.Property(x => x.To).HasMaxLength(256);
+            e.Property(x => x.Subject).HasMaxLength(300);
+            e.Property(x => x.LastError).HasMaxLength(500);
+            e.HasIndex(x => new { x.SentAt, x.NextAttemptAt }); // the dispatcher's "what's due?" query
         });
 
         b.Entity<UptimeMonitor>(m =>

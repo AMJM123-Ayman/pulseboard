@@ -104,7 +104,16 @@ export function latencyChart(el, buckets) {
 
 export function toast(title, detail, tone = 'info') {
   let host = $('.toasts');
-  if (!host) { host = document.createElement('div'); host.className = 'toasts'; host.setAttribute('aria-live', 'polite'); document.body.append(host); }
+  if (!host) {
+    host = document.createElement('div');
+    host.className = 'toasts';
+    host.setAttribute('aria-live', 'polite');
+    host.popover = 'manual'; // top layer, so toasts show above open modal dialogs
+    document.body.append(host);
+  }
+  // Re-show to move the toasts above any dialog opened since.
+  if (host.matches(':popover-open')) host.hidePopover();
+  host.showPopover();
   const el = document.createElement('div');
   el.className = 'toast';
   const color = tone === 'down' ? 'var(--down)' : tone === 'up' ? 'var(--up)' : 'var(--accent-text)';

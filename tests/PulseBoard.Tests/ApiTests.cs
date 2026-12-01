@@ -19,6 +19,8 @@ public sealed class PulseBoardFactory : WebApplicationFactory<Program>
 {
     private readonly string _db = Path.Combine(Path.GetTempPath(), $"pulseboard-test-{Guid.NewGuid():N}.db");
     public FakeProbe Probe { get; } = new();
+    /// <summary>Extra service overrides for a specific test class.</summary>
+    public Action<IServiceCollection>? ConfigureTestServices { get; set; }
     public RecordingEvents Events { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -34,6 +36,7 @@ public sealed class PulseBoardFactory : WebApplicationFactory<Program>
             s.AddSingleton<IProbe>(Probe);
             s.RemoveAll<IMonitorEvents>();
             s.AddSingleton<IMonitorEvents>(Events);
+            ConfigureTestServices?.Invoke(s);
         });
     }
 
@@ -195,5 +198,20 @@ public class ApiTests(PulseBoardFactory factory) : IClassFixture<PulseBoardFacto
     {
         var res = await factory.CreateClient().GetStringAsync("/health");
         Assert.Equal("Healthy", res);
+    }
+
+    [Fact]
+    public async Task Session_for_a_deleted_user_gets_401_not_500()
+    {
+        var client = await factory.SignedInClientAsync("ghost@test.dev");
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await db.Users.Where(u => u.Email == "ghost@test.dev").ExecuteDeleteAsync();
+        }
+
+        var res = await client.GetAsync("/api/me");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
     }
 }

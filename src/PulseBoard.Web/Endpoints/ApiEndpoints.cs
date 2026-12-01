@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PulseBoard.Domain;
+using Microsoft.Extensions.Options;
 using PulseBoard.Infrastructure.Data;
+using PulseBoard.Infrastructure.Notifications;
 
 namespace PulseBoard.Web.Endpoints;
 
@@ -26,6 +28,9 @@ public static class ApiEndpoints
 
         api.MapGet("/me", GetMe);
         api.MapPut("/me/status-page", UpdateStatusPage);
+        api.MapGet("/me/notifications", GetNotifications);
+        api.MapPut("/me/notifications", UpdateNotifications);
+        api.MapPost("/me/notifications/test", SendTestEmail).RequireRateLimiting("test-email");
 
         var monitors = api.MapGroup("/monitors");
         monitors.MapGet("/", ListMonitors);
@@ -56,7 +61,7 @@ public static class ApiEndpoints
     private static async Task<Ok<MeResponse>> GetMe(ClaimsPrincipal user, UserManager<AppUser> users, AppDbContext db,
         HttpContext http, CancellationToken ct)
     {
-        var me = await users.GetUserAsync(user) ?? throw new InvalidOperationException("User not found");
+        var me = await users.GetUserAsync(user) ?? throw new UserGoneException();
         if (string.IsNullOrEmpty(me.StatusSlug))
         {
             // Lazily give every account a status page slug: "<name>-<random>"
@@ -72,13 +77,42 @@ public static class ApiEndpoints
     private static async Task<Results<NoContent, Conflict<ProblemDetails>>> UpdateStatusPage(StatusPageRequest req,
         ClaimsPrincipal user, UserManager<AppUser> users, AppDbContext db, CancellationToken ct)
     {
-        var me = await users.GetUserAsync(user) ?? throw new InvalidOperationException("User not found");
+        var me = await users.GetUserAsync(user) ?? throw new UserGoneException();
         if (await db.Users.AnyAsync(u => u.StatusSlug == req.Slug && u.Id != me.Id, ct))
             return TypedResults.Conflict(new ProblemDetails { Title = "That status page address is taken." });
         me.StatusSlug = req.Slug;
         me.StatusTitle = string.IsNullOrWhiteSpace(req.Title) ? null : req.Title.Trim();
         await users.UpdateAsync(me);
         return TypedResults.NoContent();
+    }
+
+    private static async Task<Ok<NotificationSettings>> GetNotifications(ClaimsPrincipal user, UserManager<AppUser> users,
+        IOptions<EmailOptions> email)
+    {
+        var me = await users.GetUserAsync(user) ?? throw new UserGoneException();
+        return TypedResults.Ok(new NotificationSettings(me.NotifyByEmail, me.NotificationEmail, me.Email!, email.Value.Mode.ToString()));
+    }
+
+    private static async Task<Ok<NotificationSettings>> UpdateNotifications(NotificationSettingsRequest req, ClaimsPrincipal user,
+        UserManager<AppUser> users, IOptions<EmailOptions> email)
+    {
+        var me = await users.GetUserAsync(user) ?? throw new UserGoneException();
+        me.NotifyByEmail = req.EmailEnabled;
+        me.NotificationEmail = string.IsNullOrWhiteSpace(req.Email) || req.Email.Trim().Equals(me.Email, StringComparison.OrdinalIgnoreCase)
+            ? null : req.Email.Trim();
+        await users.UpdateAsync(me);
+        return TypedResults.Ok(new NotificationSettings(me.NotifyByEmail, me.NotificationEmail, me.Email!, email.Value.Mode.ToString()));
+    }
+
+    private static async Task<Results<Accepted, Conflict<ProblemDetails>>> SendTestEmail(ClaimsPrincipal user,
+        UserManager<AppUser> users, AppDbContext db, TimeProvider clock, IOptions<EmailOptions> email, CancellationToken ct)
+    {
+        var me = await users.GetUserAsync(user) ?? throw new UserGoneException();
+        if (IncidentEmails.Recipient(me) is not { } to)
+            return TypedResults.Conflict(new ProblemDetails { Title = "Turn on email alerts first." });
+        IncidentEmails.EnqueueTest(db, to, clock.GetUtcNow(), email.Value.PublicUrl);
+        await db.SaveChangesAsync(ct);
+        return TypedResults.Accepted((string?)null);
     }
 
     private static async Task<Ok<List<MonitorSummary>>> ListMonitors(ClaimsPrincipal user, AppDbContext db,

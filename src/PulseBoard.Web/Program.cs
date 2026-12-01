@@ -46,6 +46,7 @@ builder.Services.ConfigureApplicationCookie(o =>
 // ---- Web API plumbing ----
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<UserGoneHandler>();
 builder.Services.AddOpenApi();
 builder.Services.AddOutputCache();
 builder.Services.AddSignalR();
@@ -57,6 +58,9 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = authPermits, Window = TimeSpan.FromMinutes(1) }));
+    o.AddPolicy("test-email", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 3, Window = TimeSpan.FromMinutes(10) }));
 });
 
 // ---- Observability: traces + metrics; exported over OTLP when OTEL_EXPORTER_OTLP_ENDPOINT is set ----
@@ -72,7 +76,9 @@ var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    // SQLite ships with EF Core migrations; for PostgreSQL the schema is created directly (provider-specific migrations are on the roadmap).
+    if (db.Database.IsSqlite()) await db.Database.MigrateAsync();
+    else await db.Database.EnsureCreatedAsync();
     await DemoData.SeedAsync(scope.ServiceProvider, app.Configuration.GetSection("Demo").Get<DemoOptions>() ?? new());
 }
 

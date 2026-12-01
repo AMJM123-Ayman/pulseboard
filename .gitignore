@@ -489,3 +489,5 @@ $RECYCLE.BIN/
 *.db-shm
 *.db-wal
 run.log
+mail-outbox/
+design-time.db
