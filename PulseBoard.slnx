@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PulseBoard.Domain/PulseBoard.Domain.csproj" />
+    <Project Path="src/PulseBoard.Infrastructure/PulseBoard.Infrastructure.csproj" />
+    <Project Path="src/PulseBoard.Web/PulseBoard.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PulseBoard.Tests/PulseBoard.Tests.csproj" />
+  </Folder>
+</Solution>

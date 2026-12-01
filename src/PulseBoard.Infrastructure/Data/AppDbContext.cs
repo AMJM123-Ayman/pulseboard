@@ -1,0 +1,78 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using PulseBoard.Domain;
+
+namespace PulseBoard.Infrastructure.Data;
+
+public sealed class AppUser : IdentityUser
+{
+    /// <summary>Public status page lives at /status/{StatusSlug}.</summary>
+    public string? StatusSlug { get; set; }
+    public string? StatusTitle { get; set; }
+}
+
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<AppUser>(options)
+{
+    public DbSet<UptimeMonitor> Monitors => Set<UptimeMonitor>();
+    public DbSet<CheckResult> Checks => Set<CheckResult>();
+    public DbSet<Incident> Incidents => Set<Incident>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+        var b = builder;
+
+        b.Entity<AppUser>(u =>
+        {
+            u.Property(x => x.StatusSlug).HasMaxLength(40);
+            u.Property(x => x.StatusTitle).HasMaxLength(80);
+            u.HasIndex(x => x.StatusSlug).IsUnique();
+        });
+
+        b.Entity<UptimeMonitor>(m =>
+        {
+            m.ToTable("Monitors");
+            m.HasKey(x => x.Id);
+            m.Property(x => x.OwnerId).HasMaxLength(450).IsRequired();
+            m.Property(x => x.Name).HasMaxLength(80).IsRequired();
+            m.Property(x => x.Url).HasMaxLength(2048).IsRequired();
+            m.Property(x => x.Method).HasConversion<string>().HasMaxLength(8);
+            m.Property(x => x.Status).HasConversion<string>().HasMaxLength(12);
+            m.HasIndex(x => x.OwnerId);
+            m.HasIndex(x => new { x.Status, x.NextCheckAt }); // the scheduler's "what's due?" query
+            m.HasOne<AppUser>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<CheckResult>(c =>
+        {
+            c.ToTable("Checks");
+            c.HasKey(x => x.Id);
+            c.Property(x => x.Error).HasMaxLength(300);
+            c.HasIndex(x => new { x.MonitorId, x.CheckedAt });
+            c.HasOne<UptimeMonitor>().WithMany().HasForeignKey(x => x.MonitorId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<Incident>(i =>
+        {
+            i.ToTable("Incidents");
+            i.HasKey(x => x.Id);
+            i.Property(x => x.Cause).HasMaxLength(300);
+            i.Ignore(x => x.IsOpen);
+            i.HasIndex(x => new { x.MonitorId, x.StartedAt });
+            i.HasOne<UptimeMonitor>().WithMany().HasForeignKey(x => x.MonitorId).OnDelete(DeleteBehavior.Cascade);
+        });
+    }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        // SQLite can't order or compare DateTimeOffset; store UTC ticks so queries translate on every provider.
+        if (Database.IsSqlite())
+            configurationBuilder.Properties<DateTimeOffset>().HaveConversion<DateTimeOffsetToUtcTicksConverter>();
+    }
+}
+
+internal sealed class DateTimeOffsetToUtcTicksConverter()
+    : Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTimeOffset, long>(
+        v => v.UtcTicks,
+        v => new DateTimeOffset(v, TimeSpan.Zero));

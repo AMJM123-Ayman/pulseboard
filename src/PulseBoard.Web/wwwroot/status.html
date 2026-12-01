@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Status</title>
+  <meta name="theme-color" content="#0A0A0B">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/status.js"></script>
+</head>
+<body class="status-page">
+  <main class="container status-wrap">
+    <header class="status-top">
+      <h1 id="title"><span class="skel" style="display:inline-block;width:240px;height:28px"></span></h1>
+      <span class="subtle mono" id="updated"></span>
+    </header>
+    <div class="banner" id="banner"><span class="dot"></span><b>Checking status…</b></div>
+    <section class="sp-list" id="list" aria-label="Services"></section>
+    <section class="sp-incidents" aria-labelledby="inc-h">
+      <h2 id="inc-h">Recent incidents</h2>
+      <ul class="incidents" id="incidents"></ul>
+    </section>
+    <footer class="sp-foot subtle">Powered by <a href="/">PulseBoard</a></footer>
+  </main>
+</body>
+</html>

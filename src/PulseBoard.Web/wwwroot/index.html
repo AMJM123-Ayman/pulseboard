@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PulseBoard — uptime monitoring and status pages</title>
+  <meta name="description" content="PulseBoard checks your sites and APIs around the clock, alerts you the moment they go down, and gives you a public status page.">
+  <meta name="theme-color" content="#0A0A0B">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <a class="brand" href="/"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>PulseBoard</a>
+      <nav>
+        <a class="btn btn-quiet btn-sm" href="/status/demo">Demo status page</a>
+        <a class="btn btn-quiet btn-sm" href="/openapi/v1.json">API</a>
+        <a class="btn btn-primary btn-sm" href="/login">Sign in</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="land-hero">
+      <div class="container land-grid">
+        <div>
+          <span class="eyebrow">Uptime monitoring · status pages</span>
+          <h1>Know it's down <em>before</em> your users do.</h1>
+          <p class="lead">PulseBoard checks your sites and APIs every 30 seconds, opens an incident after two failed checks in a row, and streams every result to your dashboard in real time.</p>
+          <div class="cta">
+            <a class="btn btn-primary" href="/login">Start monitoring →</a>
+            <a class="btn btn-secondary" href="/status/demo">See a status page</a>
+          </div>
+        </div>
+        <div class="preview" aria-hidden="true">
+          <div class="bar"><i></i><i></i><i></i></div>
+          <div id="preview-rows"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="container features">
+      <article class="feature">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+        <h3>Probes on a schedule</h3>
+        <p>A background scheduler feeds a bounded channel; a pool of workers probes in parallel with per-monitor timeouts.</p>
+      </article>
+      <article class="feature">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+        <h3>Live over SignalR</h3>
+        <p>Each check lands on your dashboard the moment it finishes — no refresh. Incidents raise a toast as they open and resolve.</p>
+      </article>
+      <article class="feature">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+        <h3>Safe by default</h3>
+        <p>Probes refuse private and cloud-metadata addresses at connect time, so a monitor can't be turned into an SSRF tool.</p>
+      </article>
+    </section>
+
+    <div class="stack-line"><span>.NET 11</span><span>C# 15 unions</span><span>ASP.NET Core Minimal APIs</span><span>EF Core 11</span><span>Identity</span><span>SignalR</span><span>OpenTelemetry</span><span>OpenAPI 3.2</span></div>
+  </main>
+
+  <script type="module">
+    import { barsHtml } from '/js/lib.js';
+    const rows = [['api.acme.dev', 120], ['checkout.acme.dev', 210], ['auth.acme.dev', 90], ['cdn.acme.dev', 60]];
+    const series = rows.map(([, base], r) => Array.from({ length: 32 }, (_, i) => ({ at: Date.now(), ok: !(r === 1 && i > 22 && i < 26), ms: base + Math.round(Math.random() * base * .6) })));
+    const el = document.getElementById('preview-rows');
+    const draw = () => {
+      el.innerHTML = rows.map(([name], r) => {
+        const pts = series[r], down = !pts.at(-1).ok;
+        return `<div class="mon"><div class="mon-name"><span class="dot ${down ? 'Down' : 'Up'}"></span><div><b>${name}</b><small>every 30s</small></div></div><div class="bars">${barsHtml(pts, 32)}</div><span class="badge ${down ? 'Down' : 'Up'}">${down ? 'Down' : 'Up'}</span></div>`;
+      }).join('');
+      el.querySelectorAll('.bars i').forEach((b, i, all) => { if ((i + 1) % 32) b.style.animation = 'none'; });
+    };
+    draw();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let tick = 0;
+      setInterval(() => {
+        tick++;
+        series.forEach((s, r) => {
+          const base = rows[r][1];
+          s.push({ at: Date.now(), ok: !(r === 1 && tick % 14 > 10), ms: base + Math.round(Math.random() * base * .6) });
+          s.shift();
+        });
+        draw();
+      }, 1400);
+    }
+  </script>
+</body>
+</html>

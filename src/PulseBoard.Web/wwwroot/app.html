@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — PulseBoard</title>
+  <meta name="theme-color" content="#0A0A0B">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@11.0.0/dist/browser/signalr.min.js" defer></script>
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <a class="brand" href="/"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>PulseBoard</a>
+      <nav>
+        <span class="live" id="live" title="Real-time connection"><i></i><span>connecting</span></span>
+        <a class="btn btn-quiet btn-sm" id="status-link" href="#" target="_blank" rel="noopener">Status page ↗</a>
+        <button class="btn btn-quiet btn-sm" id="logout">Sign out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="container">
+      <div class="page-head">
+        <div>
+          <h1>Monitors</h1>
+          <p class="muted" id="me-line">Loading…</p>
+        </div>
+        <button class="btn btn-primary" id="add-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          New monitor
+        </button>
+      </div>
+
+      <section class="kpis" aria-label="Summary">
+        <div class="kpi"><span>Monitors</span><b id="k-total">—</b></div>
+        <div class="kpi"><span>Up</span><b class="up" id="k-up">—</b></div>
+        <div class="kpi"><span>Down</span><b id="k-down">—</b></div>
+        <div class="kpi"><span>Avg uptime · 24h</span><b id="k-uptime">—</b></div>
+      </section>
+
+      <section class="monitors" aria-label="Monitors">
+        <div class="mon-head"><span>Monitor</span><span>Last 40 checks</span><span>Uptime 24h</span><span>Latency</span><span>Status</span></div>
+        <div id="list">
+          <div class="mon"><div class="skel" style="height:14px;width:60%"></div><div class="skel" style="height:30px"></div><div class="skel" style="height:14px"></div><div class="skel" style="height:14px"></div><div class="skel" style="height:24px"></div></div>
+          <div class="mon"><div class="skel" style="height:14px;width:50%"></div><div class="skel" style="height:30px"></div><div class="skel" style="height:14px"></div><div class="skel" style="height:14px"></div><div class="skel" style="height:24px"></div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Detail drawer -->
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="d-name">
+    <div class="drawer-head">
+      <div>
+        <h2><span class="dot" id="d-dot"></span><span id="d-name">—</span></h2>
+        <a id="d-url" href="#" target="_blank" rel="noopener noreferrer"></a>
+      </div>
+      <button class="icon-btn" id="d-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="drawer-body" id="d-body"></div>
+  </aside>
+
+  <!-- Create / edit -->
+  <dialog class="modal" id="modal">
+    <form id="form" novalidate>
+      <h2 id="form-title">New monitor</h2>
+      <div class="field"><label for="f-name">Name</label><input id="f-name" name="name" required maxlength="80" placeholder="Checkout API"><span class="err"></span></div>
+      <div class="field"><label for="f-url">URL</label><input id="f-url" name="url" required type="url" placeholder="https://api.example.com/health"><span class="err"></span></div>
+      <div class="grid-2">
+        <div class="field"><label for="f-interval">Check every</label>
+          <select id="f-interval" name="intervalSeconds"><option value="30">30 seconds</option><option value="60" selected>1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="900">15 minutes</option></select><span class="err"></span></div>
+        <div class="field"><label for="f-method">Method</label><select id="f-method" name="method"><option>GET</option><option>HEAD</option></select></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label for="f-timeout">Timeout (s)</label><input id="f-timeout" name="timeoutSeconds" type="number" min="1" max="30" value="10"><span class="err"></span></div>
+        <div class="field"><label for="f-expected">Expected status</label><input id="f-expected" name="expectedStatus" type="number" min="100" max="599" placeholder="any 2xx/3xx"><span class="err"></span></div>
+      </div>
+      <label class="check"><input type="checkbox" id="f-public" name="isPublic" checked> Show on my public status page</label>
+      <p class="form-error" id="form-error" role="alert"></p>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" id="form-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="form-submit">Create monitor</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

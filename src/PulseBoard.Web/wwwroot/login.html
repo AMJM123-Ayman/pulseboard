@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in — PulseBoard</title>
+  <meta name="theme-color" content="#0A0A0B">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/login.js"></script>
+</head>
+<body>
+  <div class="auth">
+    <div class="auth-form">
+      <div class="auth-card">
+        <a class="brand" href="/"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>PulseBoard</a>
+        <div>
+          <h1 id="title">Welcome back</h1>
+          <p class="muted" id="subtitle">Sign in to see your monitors.</p>
+        </div>
+        <div class="seg" role="tablist">
+          <button role="tab" aria-selected="true" data-mode="login">Sign in</button>
+          <button role="tab" aria-selected="false" data-mode="register">Create account</button>
+        </div>
+        <form id="auth-form" novalidate>
+          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required><span class="err"></span></div>
+          <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required minlength="10"><span class="err" id="pw-hint"></span></div>
+          <p class="form-error" id="error" role="alert"></p>
+          <button class="btn btn-primary" type="submit" id="submit" style="height:42px">Sign in</button>
+        </form>
+        <div class="demo-box" id="demo-box" hidden>
+          <span>Running locally? Try the seeded demo account.</span>
+          <button class="btn btn-secondary btn-sm" id="demo-btn" type="button">Use demo</button>
+        </div>
+      </div>
+    </div>
+    <div class="auth-art" aria-hidden="true">
+      <svg viewBox="0 0 420 260" width="420" style="max-width:100%">
+        <defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#6D4AFF" stop-opacity="0"/><stop offset=".5" stop-color="#A594FF"/><stop offset="1" stop-color="#6D4AFF" stop-opacity="0"/></linearGradient></defs>
+        <path d="M0 150 H120 L140 150 L160 70 L185 220 L205 110 L220 150 H420" fill="none" stroke="#34343A" stroke-width="2"/>
+        <path d="M0 150 H120 L140 150 L160 70 L185 220 L205 110 L220 150 H420" fill="none" stroke="url(#lg)" stroke-width="3" stroke-dasharray="140 700">
+          <animate attributeName="stroke-dashoffset" from="840" to="0" dur="2.4s" repeatCount="indefinite"/>
+        </path>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
