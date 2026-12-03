@@ -85,7 +85,7 @@ public static class DemoData
         }
     }
 
-    /// <summary>An endpoint that is down 3 minutes out of every 10 — lets you watch incidents open and close live.</summary>
+    /// <summary>An endpoint that is down 3 minutes out of every 10, so you can watch incidents open and close.</summary>
     public static void MapFlakyEndpoint(this WebApplication app) =>
         app.MapGet("/demo/flaky", async (TimeProvider clock, CancellationToken ct) =>
         {

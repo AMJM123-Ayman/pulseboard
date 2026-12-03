@@ -21,7 +21,7 @@ public sealed class SchedulerOptions
     public int CheckRetentionDays { get; set; } = 30;
 }
 
-/// <summary>A probe finished — pushed to the owner's dashboard in real time.</summary>
+/// <summary>A finished probe, pushed to the owner's dashboard as it happens.</summary>
 public sealed record MonitorUpdate(
     Guid MonitorId, string Status, int? LatencyMs, DateTimeOffset CheckedAt, bool Success,
     int? StatusCode, string? Error, string? Event);

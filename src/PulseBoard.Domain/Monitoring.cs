@@ -10,7 +10,7 @@ public sealed record Healthy(int StatusCode, int LatencyMs);
 /// <summary>A failed probe: bad status code, timeout, DNS or connection error.</summary>
 public sealed record Unhealthy(int? StatusCode, int LatencyMs, string Reason);
 
-/// <summary>C# 15 union: a probe is either healthy or unhealthy — callers must handle both.</summary>
+/// <summary>C# 15 union: a probe is either healthy or unhealthy, and callers have to handle both.</summary>
 public union ProbeOutcome(Healthy, Unhealthy);
 
 /// <summary>What changed on the monitor after recording a probe.</summary>
@@ -24,7 +24,7 @@ public sealed class UptimeMonitor
     public const int MinIntervalSeconds = 30;
     public const int MaxIntervalSeconds = 3600;
 
-    /// <summary>Failures in a row before an incident opens — avoids paging on one blip.</summary>
+    /// <summary>Failures in a row before an incident opens, so one blip doesn't page anyone.</summary>
     public const int FailureThreshold = 2;
 
     private UptimeMonitor() { } // EF Core

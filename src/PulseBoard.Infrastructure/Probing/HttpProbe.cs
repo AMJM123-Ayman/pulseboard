@@ -8,7 +8,7 @@ namespace PulseBoard.Infrastructure.Probing;
 
 public sealed class ProbeOptions
 {
-    /// <summary>Allow probing loopback/private networks. Development only — otherwise this is an SSRF hole.</summary>
+    /// <summary>Allow probing loopback/private networks. Development only, otherwise this is an SSRF hole.</summary>
     public bool AllowPrivateNetworks { get; set; }
     public string UserAgent { get; set; } = "PulseBoard/1.0 (+uptime monitor)";
 }

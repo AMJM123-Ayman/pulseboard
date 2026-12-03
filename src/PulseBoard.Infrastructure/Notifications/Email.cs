@@ -107,7 +107,7 @@ public sealed class SmtpEmailSender(IOptions<EmailOptions> options) : IEmailSend
     }
 }
 
-/// <summary>Writes each email as an .eml file — open it in any mail client. For local development.</summary>
+/// <summary>Writes each email as an .eml file you can open in any mail client. For local development.</summary>
 public sealed class PickupDirectoryEmailSender(IOptions<EmailOptions> options) : IEmailSender
 {
     public async Task SendAsync(OutboxEmail email, CancellationToken ct)

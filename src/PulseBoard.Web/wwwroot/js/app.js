@@ -222,7 +222,7 @@ async function submitForm(e) {
 /* ---------------- Alert settings ---------------- */
 const deliveryNotes = {
   Pickup: 'Local development: emails are saved as .eml files in src/PulseBoard.Web/mail-outbox instead of being sent.',
-  Disabled: 'Email delivery is not configured on this server yet — alerts are queued and will go out once SMTP is set up.',
+  Disabled: 'Email delivery is not configured on this server yet. Alerts are queued and will go out once SMTP is set up.',
   Smtp: '',
 };
 
