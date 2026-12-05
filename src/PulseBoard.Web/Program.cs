@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -45,6 +46,8 @@ builder.Services.ConfigureApplicationCookie(o =>
 
 // ---- Web API plumbing ----
 builder.Services.AddValidation();
+// The dashboard sends enums by name ("Get", "Head"); numbers still work.
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<UserGoneHandler>();
 builder.Services.AddOpenApi();

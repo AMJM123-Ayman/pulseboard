@@ -101,6 +101,25 @@ public class ApiTests(PulseBoardFactory factory) : IClassFixture<PulseBoardFacto
         Assert.Equal("Pending", m.Status);
     }
 
+    [Theory]
+    [InlineData("Get", "GET")]
+    [InlineData("Head", "HEAD")]
+    public async Task Create_accepts_the_method_as_the_dashboard_sends_it(string sent, string expected)
+    {
+        var client = await factory.SignedInClientAsync($"method-{sent}@test.dev");
+
+        // Same shape as submitForm in wwwroot/js/app.js: the method is a string.
+        var res = await client.PostAsJsonAsync("/api/monitors", new
+        {
+            name = "Method", url = "https://example.com", method = sent,
+            intervalSeconds = 60, timeoutSeconds = 10, expectedStatus = (int?)null, isPublic = true,
+        });
+
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        var m = await res.Content.ReadFromJsonAsync<MonitorSummary>();
+        Assert.Equal(expected, m!.Method);
+    }
+
     [Fact]
     public async Task Invalid_payload_returns_validation_problem()
     {
